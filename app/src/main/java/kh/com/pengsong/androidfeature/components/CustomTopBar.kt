@@ -11,7 +11,7 @@ import androidx.compose.ui.Modifier
 @Composable
 fun CustomTopBar(
     modifier: Modifier = Modifier,
-    title: String = "Hello, User! 👋",
+    title: String = "Hello, Pengsong 👋",
     subtitle: String = "Welcome back",
     onNotificationClick: () -> Unit = {},
 ) {

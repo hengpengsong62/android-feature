@@ -1,16 +1,12 @@
 package kh.com.pengsong.androidfeature.screens
 
-import android.graphics.ImageDecoder
 import android.net.Uri
-import android.os.Build
-import android.provider.MediaStore
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -29,55 +25,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-
-@Composable
-fun rememberBitmapFromUri(uri: Uri?): ImageBitmap? {
-    val context = LocalContext.current
-    var bitmap by remember(uri) { mutableStateOf<ImageBitmap?>(null) }
-
-    LaunchedEffect(uri) {
-        if (uri == null) {
-            bitmap = null
-            return@LaunchedEffect
-        }
-        withContext(Dispatchers.IO) {
-            val loadedBitmap = try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    val source = ImageDecoder.createSource(context.contentResolver, uri)
-                    ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
-                        val maxDimension = 1080
-                        val size = info.size
-                        if ((size.width > maxDimension) || (size.height > maxDimension)) {
-                            val max = maxOf(size.width, size.height)
-                            val sample = max / maxDimension
-                            if (sample > 1) {
-                                decoder.setTargetSampleSize(sample)
-                            }
-                        }
-                    }.asImageBitmap()
-                } else {
-                    @Suppress("DEPRECATION")
-                    val rawBitmap = MediaStore.Images.Media.getBitmap(context.contentResolver, uri)
-                    rawBitmap?.asImageBitmap()
-                }
-            } catch (_: Exception) {
-                null
-            }
-            bitmap = loadedBitmap
-        }
-    }
-    return bitmap
-}
+import coil.compose.AsyncImage
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -239,22 +192,12 @@ fun PhotoPickerScreen(
                             elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
                         ) {
                             Box(modifier = Modifier.fillMaxSize()) {
-                                val bitmap = rememberBitmapFromUri(uri)
-                                if (bitmap != null) {
-                                    Image(
-                                        bitmap = bitmap,
-                                        contentDescription = "Selected Photo Preview",
-                                        modifier = Modifier.fillMaxSize(),
-                                        contentScale = ContentScale.Crop,
-                                    )
-                                } else {
-                                    Box(
-                                        modifier = Modifier.fillMaxSize(),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        CircularProgressIndicator()
-                                    }
-                                }
+                                AsyncImage(
+                                    model = uri,
+                                    contentDescription = "Selected Photo Preview",
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentScale = ContentScale.Crop,
+                                )
 
                                 Surface(
                                     color = Color.Black.copy(alpha = 0.6f),
@@ -302,7 +245,11 @@ fun PhotoPickerScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    items(selectedImageUris) { uri ->
+                    items(
+                        items = selectedImageUris,
+                        key = { it.toString() },
+                        contentType = { "photo_grid_item" }
+                    ) { uri ->
                         val isSelected = uri == previewUri
                         Card(
                             modifier = Modifier
@@ -317,22 +264,12 @@ fun PhotoPickerScreen(
                             shape = RoundedCornerShape(12.dp),
                         ) {
                             Box(modifier = Modifier.fillMaxSize()) {
-                                val bitmap = rememberBitmapFromUri(uri)
-                                if (bitmap != null) {
-                                    Image(
-                                        bitmap = bitmap,
-                                        contentDescription = null,
-                                        modifier = Modifier.fillMaxSize(),
-                                        contentScale = ContentScale.Crop,
-                                    )
-                                } else {
-                                    Box(
-                                        modifier = Modifier.fillMaxSize(),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        CircularProgressIndicator(modifier = Modifier.size(24.dp))
-                                    }
-                                }
+                                AsyncImage(
+                                    model = uri,
+                                    contentDescription = null,
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentScale = ContentScale.Crop,
+                                )
 
                                 IconButton(
                                     onClick = {

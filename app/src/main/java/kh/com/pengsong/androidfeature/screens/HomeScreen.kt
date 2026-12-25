@@ -1,6 +1,17 @@
 package kh.com.pengsong.androidfeature.screens
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -16,29 +27,35 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kh.com.pengsong.androidfeature.components.CustomTopBar
-import kh.com.pengsong.androidfeature.navigation.Screen
+import kh.com.pengsong.androidfeature.model.FeatureItem
+import kh.com.pengsong.androidfeature.model.FeatureTarget
 
-data class FeatureItem(
-    val title: String,
-    val description: String,
-    val icon: ImageVector,
-    val targetScreen: Screen,
-)
 
 @Composable
 fun HomeScreen(
     modifier: Modifier = Modifier,
-    onNavigate: (Screen) -> Unit = {},
+    onNavigate: (FeatureTarget) -> Unit = {},
 ) {
     var selectedCategory by rememberSaveable {
         mutableStateOf("All")
@@ -50,21 +67,25 @@ fun HomeScreen(
 
     val features = remember {
         listOf(
-            FeatureItem("Runtime Permissions", "Request camera, location & notification permissions", Icons.Default.Security, Screen.PERMISSION),
-            FeatureItem("Notification", "Manage & allow system notifications", Icons.Default.Notifications, Screen.NOTIFICATION),
-            FeatureItem("Google Map", "Explore interactive map & locations", Icons.Default.LocationOn, Screen.MAP),
-            FeatureItem("Camera", "Take photos & use camera features", Icons.Default.CameraAlt, Screen.CAMERA),
-            FeatureItem("Photo picker", "Select photos from your device gallery", Icons.Default.Image, Screen.PHOTOPICKER),
-            FeatureItem("Device Location", "Request permission & fetch coordinates", Icons.Default.MyLocation, Screen.LOCATION),
-            FeatureItem("Share Intent", "Share text & links with other apps", Icons.Default.Share, Screen.SHARE),
-            FeatureItem("Biometric Auth", "Authenticate using fingerprint sensor", Icons.Default.Fingerprint, Screen.BIOMETRIC),
+            FeatureItem("Phone dialer", "Phone dialer", Icons.Default.Search, FeatureTarget.PHONE_DIALER),
+            FeatureItem("Camera Gallery", "Camera Gallery", Icons.Default.Search, FeatureTarget.CAMERA_GALLERY),
+            FeatureItem("Dark mode", "Dark Mode", Icons.Default.Search, FeatureTarget.DARK_MODE),
+            FeatureItem("Search & Filter", "Search items & filter results", Icons.Default.Search, FeatureTarget.SEARCH),
+            FeatureItem("Runtime Permissions", "Request camera, location & notification permissions", Icons.Default.Security, FeatureTarget.PERMISSION),
+            FeatureItem("Notification", "Manage & allow system notifications", Icons.Default.Notifications, FeatureTarget.NOTIFICATION),
+            FeatureItem("Google Map", "Explore interactive map & locations", Icons.Default.LocationOn, FeatureTarget.MAP),
+            FeatureItem("Camera", "Take photos & use camera features", Icons.Default.CameraAlt, FeatureTarget.CAMERA),
+            FeatureItem("Photo picker", "Select photos from your device gallery", Icons.Default.Image, FeatureTarget.PHOTO_PICKER),
+            FeatureItem("Device Location", "Request permission & fetch coordinates", Icons.Default.MyLocation, FeatureTarget.LOCATION),
+            FeatureItem("Share Intent", "Share text & links with other apps", Icons.Default.Share, FeatureTarget.SHARE),
+            FeatureItem("Biometric Auth", "Authenticate using fingerprint sensor", Icons.Default.Fingerprint, FeatureTarget.BIOMETRIC)
         )
     }
 
     Scaffold(
         topBar = {
             CustomTopBar(
-                onNotificationClick = { onNavigate(Screen.NOTIFICATION) },
+                onNotificationClick = { onNavigate(FeatureTarget.NOTIFICATION) },
             )
         },
         modifier = modifier,
@@ -92,7 +113,11 @@ fun HomeScreen(
                 Text("Categories", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(categories) { category ->
+                    items(
+                        items = categories,
+                        key = { it },
+                        contentType = { "category_chip" }
+                    ) { category ->
                         FilterChip(
                             selected = selectedCategory == category,
                             onClick = {
@@ -108,9 +133,13 @@ fun HomeScreen(
                 Text("Featured", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             }
 
-            items(features) { feature ->
+            items(
+                items = features,
+                key = { it.target.name },
+                contentType = { "feature_card" }
+            ) { feature ->
                 Card(
-                    onClick = { onNavigate(feature.targetScreen) },
+                    onClick = { onNavigate(feature.target) },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
                 ) {
@@ -136,7 +165,7 @@ fun HomeScreen(
                             Text(feature.title, style = MaterialTheme.typography.titleSmall)
                             Text(feature.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
                         }
-                        TextButton(onClick = { onNavigate(feature.targetScreen) }) { Text("View") }
+                        TextButton(onClick = { onNavigate(feature.target) }) { Text("View") }
                     }
                 }
             }
